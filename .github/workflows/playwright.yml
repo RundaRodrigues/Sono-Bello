@@ -1,0 +1,136 @@
+name: Playwright Tests
+
+on:
+  pull_request:
+    branches: [main, master, develop]
+
+jobs:
+  test:
+    name: Run E2E Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium firefox webkit
+
+      - name: Run Playwright tests
+        id: run-tests
+        run: npx playwright test --reporter=html,json
+        env:
+          CI: true
+          BASE_URL: ${{ secrets.BASE_URL }}
+          SONO_USERNAME: ${{ secrets.SONO_USERNAME }}
+          SONO_PASSWORD: ${{ secrets.SONO_PASSWORD }}
+          SONO_USER_INITIALS: ${{ secrets.SONO_USER_INITIALS }}
+          SONO_INVALID_USERNAME: ${{ secrets.SONO_INVALID_USERNAME }}
+          SONO_INVALID_PASSWORD: ${{ secrets.SONO_INVALID_PASSWORD }}
+          SONO_CENTER_SCOTTSDALE: ${{ secrets.SONO_CENTER_SCOTTSDALE }}
+        continue-on-error: true
+
+      - name: Upload HTML report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report-${{ github.run_id }}
+          path: playwright-report/
+          retention-days: 15
+
+      - name: Post PR comment with test results
+        uses: actions/github-script@v7
+        if: always()
+        with:
+          script: |
+            const fs = require('fs');
+
+            let summary = '';
+            let statusEmoji = '';
+
+            try {
+              const raw = fs.readFileSync('results.json', 'utf-8');
+              const results = JSON.parse(raw);
+
+              const stats = results.stats;
+              const passed  = stats.expected   ?? 0;
+              const failed  = stats.unexpected ?? 0;
+              const skipped = stats.skipped    ?? 0;
+              const total   = stats.total      ?? (passed + failed + skipped);
+              const duration = ((stats.duration ?? 0) / 1000).toFixed(1);
+
+              statusEmoji = failed > 0 ? '❌' : '✅';
+
+              const failedTests = [];
+              for (const suite of (results.suites ?? [])) {
+                for (const spec of (suite.specs ?? [])) {
+                  for (const test of (spec.tests ?? [])) {
+                    if (test.status === 'unexpected') {
+                      failedTests.push(`- \`${suite.title} > ${spec.title}\` [${test.projectName}]`);
+                    }
+                  }
+                }
+              }
+
+              const failSection = failedTests.length > 0
+                ? `\n\n**Failed tests:**\n${failedTests.slice(0, 20).join('\n')}${failedTests.length > 20 ? `\n_...and ${failedTests.length - 20} more_` : ''}`
+                : '';
+
+              summary = `## ${statusEmoji} Playwright Test Results
+
+| Status   | Count |
+|----------|-------|
+| ✅ Passed  | ${passed} |
+| ❌ Failed  | ${failed} |
+| ⏭️ Skipped | ${skipped} |
+| 📊 Total   | ${total} |
+
+⏱️ **Duration:** ${duration}s${failSection}
+
+📁 [Download HTML Report](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})`;
+
+            } catch (e) {
+              statusEmoji = '⚠️';
+              summary = `## ⚠️ Playwright Test Results\n\nCould not parse test results. Check the [workflow logs](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}) for details.`;
+            }
+
+            const marker = '<!-- playwright-results -->';
+
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+
+            const existing = comments.find(c => c.body.includes(marker));
+            const body = `${marker}\n${summary}`;
+
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }
+
+      - name: Fail job if tests failed
+        if: steps.run-tests.outcome == 'failure'
+        run: exit 1
