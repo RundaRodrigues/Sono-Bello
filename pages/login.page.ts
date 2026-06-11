@@ -11,14 +11,16 @@ export class LoginPage {
   constructor(page: Page) {
     this.page = page;
     this.usernameInput = page
-      .getByRole("textbox", { name: /username/i })
+      .locator("#Input_UsernameVal")
+      .or(page.getByRole("textbox", { name: /username/i }))
       .or(
         page.locator(
-          'input[type="email"], input[name*="email" i], input[id*="email" i], input[placeholder*="email" i]'
+          'input[type="email"], input[name*="email" i], input[id*="email" i], input[id*="user" i], input[placeholder*="email" i], input[placeholder*="user" i]'
         )
       );
     this.passwordInput = page
-      .getByRole("textbox", { name: /password/i })
+      .locator("#Input_PasswordVal")
+      .or(page.getByRole("textbox", { name: /password/i }))
       .or(
         page.locator(
           'input[type="password"], input[name*="password" i], input[id*="password" i], input[placeholder*="password" i]'
