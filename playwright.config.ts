@@ -4,6 +4,10 @@ import dotenv from "dotenv";
 dotenv.config();
 
 const baseURL = process.env.BASE_URL ?? "https://os-dev.sonobelloapps.com";
+const browserChannel = process.env.PLAYWRIGHT_CHANNEL;
+const desktopChrome = browserChannel
+  ? { ...devices["Desktop Chrome"], channel: browserChannel }
+  : { ...devices["Desktop Chrome"] };
 
 export default defineConfig({
   testDir: "./tests",
@@ -23,8 +27,8 @@ export default defineConfig({
     video: "retain-on-failure",
   },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-    { name: "firefox", use: { ...devices["Desktop Firefox"] } },
+    { name: "chromium", use: desktopChrome },
     { name: "webkit", use: { ...devices["Desktop Safari"] } },
+    { name: "Mobile Safari", use: { ...devices["iPad (gen 7)"] } },
   ],
 });
