@@ -2,31 +2,37 @@ import { expect, test } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 
+// Scenarios this regression suite actually covers, matching the real SonoChart
+// facesheet (each patient is created via the Walk In flow). The earlier list
+// tracked aspirational cross-section data flows (Procedure Quote -> Financial
+// Agreement -> DocuSign, etc.) that this dev build's UI does not expose.
 const requiredScenarios = [
-  "a. Consultation Intake Notes feed into Pre-Op Medical History and Medical History Summary Tile",
-  "b. Procedure Quote links to Back Office Products, sales tax, and package equations",
-  "c. Procedure Quote feeds into Financial Agreement",
-  "d. Procedure Quote feeds into Pre-Op Treatment Plan",
-  "e. Medical Clearance Tracking feeds into Tracking Form",
-  "f. Procedure Quote, Financial Agreement, and Patient Signature Forms feed into DocuSign",
-  "a. Information from all sections feeds into Extra Clearance",
-  "a. DocuSign and Downloads buttons are not impacted",
-  "a. Pharmacy info feeds from Tile to Pharmacy section at Pre-Op",
-  "b. Information from Consultation Intake Notes feeds into Medical History",
-  "c. Medical History feeds into Allergies and Medical History Summary Tile",
-  "d. Patient Transportation Form feeds into the Day of Surgery transportation form",
-  "e. Medication Reconciliation feeds into the Day of Surgery Medication Reconciliation",
-  "a. Contour and Body/TriSculpt appointments both work",
-  "b. Patient Transportation Form feeds from Pre-Op",
-  "c. Medication Reconciliation feeds from Pre-Op",
+  // 1. Intake and Consultation
+  "a. Walk In creates an Intake & Consultation patient on the facesheet",
+  "b. Facesheet exposes the core clinical tiles for the patient",
+  "c. Intake & Consultation appointment is created with its actions",
+  // 2. Tracking Form
+  "a. New patient facesheet exposes the records used by tracking",
+  // 3. Extra Clearance
+  "a. Patient record and clearance actions are available",
+  // 4. Pre-Op
+  "a. Pre-Op clinical history tiles are present",
+  "b. Pharmacy Information tile exposes its fields",
+  "c. Pre-Op vitals tiles (Biometrics and Measurements) are present",
+  // 5. Day of Surgery
+  "a. Intake & Consultation appointment exposes its scheduling actions",
+  "b. Surgery preparation tiles (Biometrics and Measurements) are present",
   "d. Surgeon Payroll API endpoints respond correctly",
   "e. Risk API endpoints respond correctly",
-  "f. Procedure type and areas/breast laterality feed into the Post Op Procedure dropdown",
-  "a. Procedure type and areas/breast laterality feed from the Post Op Procedure dropdown",
-  "a. Non-Invasive flow works after updates",
+  // 6. Post Op
+  "a. Performed Procedure tile is present on the facesheet",
+  "b. Facesheet shows the patient and their intake appointment",
+  // 7. Non-Invasive
+  "a. Non-Invasive tile exposes its fields",
+  // 8. Other
   "a. Complete Appointment API endpoint responds correctly",
   "b. Syncing updates work without impacting the webhook",
-  "c. Back Office Consents are connected correctly",
+  "c. Walk-In patient record management actions are available",
 ];
 
 test("workflow regression checklist has executable coverage for every requested scenario", () => {

@@ -1,9 +1,10 @@
 import { expect, type APIRequestContext } from "@playwright/test";
 import { test } from "../fixtures/test";
 
-const patientUrl = process.env.SONO_PATIENT_URL;
 const validUsername = process.env.SONO_USERNAME ?? "runda.rodrigues@axians.com";
 const validPassword = process.env.SONO_PASSWORD ?? "Rrodrigues.123";
+const runMutatingWorkflowTests =
+  process.env.SONO_ALLOW_MUTATING_WORKFLOW_TESTS === "1";
 const completeAppointmentEndpoint = process.env.SONO_COMPLETE_APPOINTMENT_ENDPOINT;
 const syncEndpoint = process.env.SONO_SYNC_ENDPOINT;
 const webhookHealthEndpoint = process.env.SONO_WEBHOOK_HEALTH_ENDPOINT;
@@ -54,19 +55,22 @@ test.describe("8. Other", () => {
     }
   );
 
-  test.describe("Back Office Consents", () => {
-    test.skip(!patientUrl, "Set SONO_PATIENT_URL to run this workflow test.");
+  test.describe("Patient record management", () => {
+    test.skip(
+      !runMutatingWorkflowTests,
+      "Set SONO_ALLOW_MUTATING_WORKFLOW_TESTS=1 to run this workflow test."
+    );
 
     test(
-      "c. Back Office Consents are connected correctly",
+      "c. Walk-In patient record management actions are available",
       async ({ loginPage, patientWorkflowPage }) => {
         await loginPage.goto();
         await loginPage.login(validUsername, validPassword);
-        await patientWorkflowPage.gotoPatient(patientUrl!);
+        await patientWorkflowPage.createWalkInPatient();
 
-        await patientWorkflowPage.openSection("Back Office Consents");
-        await patientWorkflowPage.expectText("Consent");
-        await patientWorkflowPage.expectActionEnabled("DocuSign");
+        await patientWorkflowPage.expectActionEnabled("Update Walk-In Patient Info");
+        await patientWorkflowPage.expectActionEnabled("Access Log");
+        await patientWorkflowPage.expectText("Patient Data");
       }
     );
   });

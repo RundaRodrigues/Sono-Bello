@@ -1,7 +1,7 @@
 ﻿import { defineConfig, devices } from "@playwright/test";
 import dotenv from "dotenv";
 
-dotenv.config();
+dotenv.config({ quiet: true });
 
 const baseURL = process.env.BASE_URL ?? "https://os-dev.sonobelloapps.com";
 const browserChannel = process.env.PLAYWRIGHT_CHANNEL;

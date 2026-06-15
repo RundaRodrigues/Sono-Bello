@@ -3,6 +3,7 @@ name: Playwright Tests
 on:
   pull_request:
     branches: [main, master, develop]
+  workflow_dispatch:
 
 jobs:
   test:
@@ -130,6 +131,53 @@ jobs:
                 body,
               });
             }
+
+      - name: Notify Jira Automation (Rovo report)
+        if: always()
+        env:
+          JIRA_WEBHOOK_URL: ${{ secrets.JIRA_AUTOMATION_WEBHOOK }}
+        run: |
+          if [ -z "$JIRA_WEBHOOK_URL" ]; then
+            echo "JIRA_AUTOMATION_WEBHOOK not set; skipping notification."
+            exit 0
+          fi
+
+          # Extract test counts from results.json (fallbacks to 0 if missing)
+          read PASSED FAILED SKIPPED TOTAL DURATION <<EOF
+          $(node -e "
+            try {
+              const s = require('./results.json').stats || {};
+              const passed = s.expected ?? 0, failed = s.unexpected ?? 0, skipped = s.skipped ?? 0;
+              const total = s.total ?? (passed + failed + skipped);
+              const dur = ((s.duration ?? 0) / 1000).toFixed(1);
+              console.log(passed, failed, skipped, total, dur);
+            } catch (e) { console.log(0, 0, 0, 0, 0); }
+          ")
+          EOF
+
+          CONCLUSION="${{ job.status }}"
+
+          curl -sS -X POST "$JIRA_WEBHOOK_URL" \
+            -H "Content-Type: application/json" \
+            -d @- <<JSON
+          {
+            "workflow": "${{ github.workflow }}",
+            "run_id": "${{ github.run_id }}",
+            "conclusion": "${CONCLUSION}",
+            "event": "${{ github.event_name }}",
+            "branch": "${{ github.ref_name }}",
+            "commit": "${{ github.sha }}",
+            "actor": "${{ github.actor }}",
+            "repository": "${{ github.repository }}",
+            "html_url": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}",
+            "total": ${TOTAL:-0},
+            "passed": ${PASSED:-0},
+            "failed": ${FAILED:-0},
+            "skipped": ${SKIPPED:-0},
+            "duration_seconds": ${DURATION:-0}
+          }
+          JSON
+          echo "Notification sent to Jira Automation."
 
       - name: Fail job if tests failed
         if: steps.run-tests.outcome == 'failure'
