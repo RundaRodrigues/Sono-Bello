@@ -1,5 +1,6 @@
 import { test } from "../fixtures/test";
 import { expect } from "@playwright/test";
+import { ensureBackofficeSession } from "../fixtures/session";
 
 const validUsername =
   process.env.SONO_USERNAME ?? "runda.rodrigues@axians.com";
@@ -9,8 +10,7 @@ const scottsdaleCenterName =
 
 test.describe("Centers", () => {
   test.beforeEach(async ({ loginPage, dashboardPage }) => {
-    await loginPage.goto();
-    await loginPage.login(validUsername, validPassword);
+    await ensureBackofficeSession(dashboardPage.page, loginPage);
     await dashboardPage.assertLoaded();
   });
 

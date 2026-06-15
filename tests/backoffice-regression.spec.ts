@@ -1,4 +1,5 @@
 import { test } from "../fixtures/test";
+import { ensureBackofficeSession } from "../fixtures/session";
 
 const validUsername = process.env.SONO_USERNAME ?? "runda.rodrigues@axians.com";
 const validPassword = process.env.SONO_PASSWORD ?? "Rrodrigues.123";
@@ -7,8 +8,7 @@ test.describe("Backoffice integration data required by patient workflows", () =>
   test.describe.configure({ mode: "serial" });
 
   test.beforeEach(async ({ loginPage, dashboardPage }) => {
-    await loginPage.goto();
-    await loginPage.login(validUsername, validPassword);
+    await ensureBackofficeSession(dashboardPage.page, loginPage);
     await dashboardPage.assertLoaded();
   });
 

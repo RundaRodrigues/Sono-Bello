@@ -1,4 +1,5 @@
 import { test } from "../fixtures/test";
+import { ensureBackofficeSession } from "../fixtures/session";
 
 const validUsername = process.env.SONO_USERNAME ?? "runda.rodrigues@axians.com";
 const validPassword = process.env.SONO_PASSWORD ?? "Rrodrigues.123";
@@ -14,8 +15,7 @@ test.describe("3. Extra Clearance", () => {
   );
 
   test.beforeEach(async ({ loginPage, patientWorkflowPage }) => {
-    await loginPage.goto();
-    await loginPage.login(validUsername, validPassword);
+    await ensureBackofficeSession(patientWorkflowPage.page, loginPage);
     await patientWorkflowPage.createWalkInPatient();
   });
 

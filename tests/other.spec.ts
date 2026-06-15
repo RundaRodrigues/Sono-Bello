@@ -1,5 +1,6 @@
 import { expect, type APIRequestContext } from "@playwright/test";
 import { test } from "../fixtures/test";
+import { ensureBackofficeSession } from "../fixtures/session";
 
 const validUsername = process.env.SONO_USERNAME ?? "runda.rodrigues@axians.com";
 const validPassword = process.env.SONO_PASSWORD ?? "Rrodrigues.123";
@@ -64,8 +65,7 @@ test.describe("8. Other", () => {
     test(
       "c. Walk-In patient record management actions are available",
       async ({ loginPage, patientWorkflowPage }) => {
-        await loginPage.goto();
-        await loginPage.login(validUsername, validPassword);
+        await ensureBackofficeSession(patientWorkflowPage.page, loginPage);
         await patientWorkflowPage.createWalkInPatient();
 
         await patientWorkflowPage.expectActionEnabled("Update Walk-In Patient Info");

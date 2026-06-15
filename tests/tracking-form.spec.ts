@@ -1,4 +1,5 @@
 import { test } from "../fixtures/test";
+import { ensureBackofficeSession } from "../fixtures/session";
 import type { CreatedPatient } from "../pages/patient-workflow.page";
 
 const validUsername = process.env.SONO_USERNAME ?? "runda.rodrigues@axians.com";
@@ -17,8 +18,7 @@ test.describe("2. Tracking Form", () => {
   let patient: CreatedPatient;
 
   test.beforeEach(async ({ loginPage, patientWorkflowPage }) => {
-    await loginPage.goto();
-    await loginPage.login(validUsername, validPassword);
+    await ensureBackofficeSession(patientWorkflowPage.page, loginPage);
     patient = await patientWorkflowPage.createWalkInPatient();
   });
 

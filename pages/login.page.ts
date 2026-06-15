@@ -41,12 +41,27 @@ export class LoginPage {
   }
 
   async login(username: string, password: string): Promise<void> {
-    await this.usernameInput.fill(username);
-    await this.passwordInput.fill(password);
+    const usernameField = this.usernameInput.first();
+    const passwordField = this.passwordInput.first();
+
+    await usernameField.fill(username);
+    // Commit the username so the OutSystems variable binds (WebKit does not
+    // always register the value from fill() alone, which caused empty/failed
+    // logins — and account lockouts — on the Safari engines).
+    await usernameField.blur();
+
+    await passwordField.fill(password);
+    await passwordField.blur();
+
     await Promise.all([
-      this.page.waitForLoadState("networkidle"),
-      this.submitButton.click(),
+      this.page
+        .waitForURL((url) => !/\/Login/i.test(url.toString()), {
+          timeout: 20_000,
+        })
+        .catch(() => undefined),
+      this.submitButton.first().click(),
     ]);
+    await this.page.waitForLoadState("networkidle").catch(() => undefined);
   }
 
   async assertLoginFailed(): Promise<void> {
